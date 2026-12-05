@@ -11,10 +11,16 @@ Dependencies:
 Enhancements:
 
 - CRS objects expose a read-only coordinate epoch (gh-3669).
+- Make WktVersion.WKT_2019 the default in CRS.to_wkt (gh-3682)
+
 
 Bug fixes:
 
 -
+
+Removal:
+
+- Remove morph_to_esri_dialect from CRS.to_wkt (gh-3683)
 
 Packaging:
 
