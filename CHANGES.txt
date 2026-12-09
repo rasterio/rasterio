@@ -11,6 +11,9 @@ Dependencies:
 Enhancements:
 
 - Make WktVersion.WKT_2019 the default in CRS.to_wkt (gh-3682)
+- Add CRS.coord_epoch, the coordinate epoch of a dynamic CRS. Datasets read and
+  write it, and CRS.from_string accepts it in the form "EPSG:9989@2021.3"
+  (gh-3669).
 
 
 Bug fixes:
