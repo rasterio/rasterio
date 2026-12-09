@@ -15,7 +15,8 @@ Enhancements:
 
 Bug fixes:
 
--
+- Merging with bounds or a resolution that are off the source grid no longer
+  leaves a nodata column or skips a source column (gh-2986).
 
 Removal:
 

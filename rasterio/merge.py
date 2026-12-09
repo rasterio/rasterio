@@ -439,22 +439,33 @@ def merge(
             chunk_transform = windows.transform(chunk, output_transform)
 
             def win_align(window):
-                """Equivalent to rounding both offsets and lengths.
+                """Equivalent to rounding the window's start and stop edges.
 
                 This method computes offsets, width, and height that are
                 useful for compositing arrays into larger arrays and
                 datasets without seams. It is used by Rasterio's merge
-                tool and is based on the logic in gdal_merge.py.
+                tool. Rounding both edges, rather than the offset and the
+                length separately, keeps adjacent windows from overlapping
+                or leaving a gap between them.
 
                 Returns
                 -------
                 Window
                 """
-                row_off = math.floor(window.row_off + 0.1)
-                col_off = math.floor(window.col_off + 0.1)
-                height = math.floor(window.height + 0.5)
-                width = math.floor(window.width + 0.5)
-                return windows.Window(col_off, row_off, width, height)
+                # Halves round down, so a source edge on a pixel center
+                # claims that pixel. A source at least half a pixel wide
+                # keeps one pixel.
+                row_off = math.ceil(window.row_off - 0.5)
+                col_off = math.ceil(window.col_off - 0.5)
+                row_stop = math.ceil(window.row_off + window.height - 0.5)
+                col_stop = math.ceil(window.col_off + window.width - 0.5)
+                if row_stop == row_off and window.height >= 0.5:
+                    row_stop += 1
+                if col_stop == col_off and window.width >= 0.5:
+                    col_stop += 1
+                return windows.Window(
+                    col_off, row_off, col_stop - col_off, row_stop - row_off
+                )
 
             for idx, dataset in enumerate(sources):
                 with dataset_opener(dataset) as src:

@@ -11,6 +11,7 @@ import rasterio
 from rasterio.merge import merge
 from rasterio.crs import CRS
 from rasterio.errors import MergeError, RasterioError
+from rasterio.io import MemoryFile
 from rasterio.transform import Affine
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import aligned_target
@@ -299,3 +300,33 @@ def test_merge_warpedvrt(tmp_path):
     with rasterio.open(tmp_path.joinpath("test.tif")) as dst:
         result = dst.read()
         assert numpy.allclose(data.mean(), result.mean(), rtol=1e-4)
+
+
+@pytest.mark.parametrize(
+    "bounds,expected",
+    [
+        ((55, 25, 155, 75), [3, 4, 5, 6]),
+        ((55, 25, 255, 75), [3, 4, 5, 6, 7, 8, 9, 10]),
+        ((12.5, 12.5, 287.5, 87.5), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+    ],
+)
+def test_issue2986(bounds, expected):
+    """Merging with bounds off the source grid leaves no gap or nodata column."""
+    datasets = []
+    for i in range(3):
+        memfile = MemoryFile()
+        dataset = memfile.open(
+            driver="GTiff",
+            width=4,
+            height=4,
+            count=1,
+            dtype="int32",
+            nodata=-9999,
+            transform=Affine.translation(100 * i, 100) @ Affine.scale(25, -25),
+        )
+        dataset.write(numpy.tile(numpy.arange(1, 5, dtype="int32") + 4 * i, (1, 4, 1)))
+        datasets.append(dataset)
+
+    result, _ = merge(datasets, bounds=bounds, res=25, nodata=-9999)
+    rows = round((bounds[3] - bounds[1]) / 25)
+    assert result.tolist() == [[expected] * rows]
