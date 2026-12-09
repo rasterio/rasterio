@@ -1,5 +1,7 @@
 """Tests of rasterio.merge"""
 
+from contextlib import ExitStack
+
 import boto3
 from hypothesis import given, settings
 from hypothesis.strategies import floats
@@ -303,30 +305,42 @@ def test_merge_warpedvrt(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "bounds,expected",
+    "res,left,bounds,expected",
     [
-        ((55, 25, 155, 75), [3, 4, 5, 6]),
-        ((55, 25, 255, 75), [3, 4, 5, 6, 7, 8, 9, 10]),
-        ((12.5, 12.5, 287.5, 87.5), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+        # The case from the issue, then the same with a third source.
+        (25, 0, (55, 25, 155, 75), [3, 4, 5, 6]),
+        (25, 0, (55, 25, 255, 75), [3, 4, 5, 6, 7, 8, 9, 10]),
+        # Every source edge is on an output pixel center.
+        (25, 0, (12.5, 12.5, 287.5, 87.5), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+        # As above, with coordinates that are not exact in floating point.
+        (0.2, 45.0, (45.3, 0.2, 47.1, 0.6), [3, 4, 5, 6, 7, 8, 9, 10, 11]),
     ],
 )
-def test_issue2986(bounds, expected):
+def test_issue2986(res, left, bounds, expected):
     """Merging with bounds off the source grid leaves no gap or nodata column."""
-    datasets = []
-    for i in range(3):
-        memfile = MemoryFile()
-        dataset = memfile.open(
-            driver="GTiff",
-            width=4,
-            height=4,
-            count=1,
-            dtype="int32",
-            nodata=-9999,
-            transform=Affine.translation(100 * i, 100) @ Affine.scale(25, -25),
-        )
-        dataset.write(numpy.tile(numpy.arange(1, 5, dtype="int32") + 4 * i, (1, 4, 1)))
-        datasets.append(dataset)
+    with ExitStack() as stack:
+        datasets = []
+        for i in range(3):
+            memfile = stack.enter_context(MemoryFile())
+            dataset = stack.enter_context(
+                memfile.open(
+                    driver="GTiff",
+                    width=4,
+                    height=4,
+                    count=1,
+                    dtype="int32",
+                    nodata=-9999,
+                    transform=Affine.translation(left + 4 * i * res, 4 * res)
+                    @ Affine.scale(res, -res),
+                )
+            )
+            # Each source's columns continue the count: 1-4, 5-8, 9-12.
+            dataset.write(
+                numpy.tile(numpy.arange(1, 5, dtype="int32") + 4 * i, (1, 4, 1))
+            )
+            datasets.append(dataset)
 
-    result, _ = merge(datasets, bounds=bounds, res=25, nodata=-9999)
-    rows = round((bounds[3] - bounds[1]) / 25)
-    assert result.tolist() == [[expected] * rows]
+        result, _ = merge(datasets, bounds=bounds, res=res, nodata=-9999)
+
+    assert result.shape[2] == len(expected)
+    assert (result == expected).all()

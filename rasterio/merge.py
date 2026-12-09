@@ -452,13 +452,19 @@ def merge(
                 -------
                 Window
                 """
-                # Halves round down, so a source edge on a pixel center
-                # claims that pixel. A source at least half a pixel wide
-                # keeps one pixel.
-                row_off = math.ceil(window.row_off - 0.5)
-                col_off = math.ceil(window.col_off - 0.5)
-                row_stop = math.ceil(window.row_off + window.height - 0.5)
-                col_stop = math.ceil(window.col_off + window.width - 0.5)
+
+                # Halves round down, so the source that starts on a pixel
+                # center claims that pixel. The small tolerance makes two
+                # sources round a shared edge the same way when floating
+                # point error has left them on either side of a center.
+                # A source at least half a pixel wide keeps one pixel.
+                def round_edge(value):
+                    return math.ceil(value - 0.5 - 1e-6)
+
+                row_off = round_edge(window.row_off)
+                col_off = round_edge(window.col_off)
+                row_stop = round_edge(window.row_off + window.height)
+                col_stop = round_edge(window.col_off + window.width)
                 if row_stop == row_off and window.height >= 0.5:
                     row_stop += 1
                 if col_stop == col_off and window.width >= 0.5:
