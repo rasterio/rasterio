@@ -261,6 +261,28 @@ def test_complex_outrange_nodata_():
             res, _ = merge([src], nodata=1 + 1j, dtype="float64")
 
 
+def test_merge_float32_max_nodata():
+    """Nodata equal to float32 max is representable in float32, see gh-3692."""
+    profile = {
+        "driver": "GTiff",
+        "width": 4,
+        "height": 4,
+        "count": 1,
+        "dtype": "float32",
+        "crs": "EPSG:4326",
+        "transform": rasterio.transform.from_origin(0, 4, 1, 1),
+        "nodata": float(numpy.finfo("float32").max),
+    }
+    with rasterio.io.MemoryFile() as memory_file:
+        with memory_file.open(**profile) as dataset:
+            dataset.write(numpy.full((1, 4, 4), 100, "float32"))
+        with memory_file.open() as dataset:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", category=UserWarning)
+                merged, _ = merge([dataset])
+    assert merged.max() == 100.0
+
+
 @pytest.mark.parametrize(
     "matrix",
     [

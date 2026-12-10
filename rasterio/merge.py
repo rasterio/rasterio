@@ -360,8 +360,29 @@ def merge(
                 if cmath.isfinite(nodataval):
                     info = np.finfo(dt)
                     inrange = info.min <= nodataval <= info.max
-                    nodata_dt = np.min_scalar_type(nodataval)
-                    inrange = inrange & np.can_cast(nodata_dt, dt)
+                    # Check representability in the target dtype itself,
+                    # not via np.min_scalar_type: a float32 nodata value
+                    # read back as a Python float (e.g. float32 max) has
+                    # min_scalar_type float64, which cannot cast "safely"
+                    # to float32 even though the value is exactly a
+                    # float32. Round-trip through the target dtype and
+                    # compare in a type that holds both exactly.
+                    if np.dtype(dt).kind != "c" and isinstance(nodataval, complex):
+                        # Complex nodata in a real dtype: range check alone
+                        # is meaningless, treat as unrepresentable.
+                        inrange = False
+                        cast = None
+                    else:
+                        with np.errstate(over="ignore", invalid="ignore"):
+                            cast = np.array(nodataval, dtype=dt)
+                    if cast is not None and np.dtype(dt).kind == "c":
+                        inrange = inrange & (
+                            complex(cast.flat[0]) == complex(nodataval)
+                        )
+                    elif cast is not None and isinstance(nodataval, numbers.Integral):
+                        inrange = inrange & (int(cast.flat[0]) == int(nodataval))
+                    elif cast is not None:
+                        inrange = inrange & (float(cast.flat[0]) == float(nodataval))
                 else:
                     inrange = True
 
