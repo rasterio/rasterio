@@ -15,7 +15,9 @@ Enhancements:
 
 Bug fixes:
 
--
+- features.bounds() returns the 2D bounds of a geometry's bbox when the
+  bbox has z values. geometry_window() and mask() no longer fail on such
+  geometries.
 
 Removal:
 

@@ -423,7 +423,11 @@ def bounds(geometry, north_up=True, transform=None):
     geometry = getattr(geometry, "__geo_interface__", None) or geometry
 
     if "bbox" in geometry and north_up and not transform:
-        return tuple(geometry["bbox"])
+        # A GeoJSON bbox lists all minimums before all maximums, so a
+        # bbox with z values is (minx, miny, minz, maxx, maxy, maxz).
+        bbox = geometry["bbox"]
+        half = len(bbox) // 2
+        return (bbox[0], bbox[1], bbox[half], bbox[half + 1])
 
     geom = geometry.get("geometry") or geometry
 

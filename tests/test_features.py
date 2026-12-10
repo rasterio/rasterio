@@ -119,6 +119,29 @@ def test_bounds_existing_bbox(basic_featurecollection):
     assert bounds(fc) == (0, 10, 10, 20)
 
 
+def test_bounds_existing_bbox_z():
+    """A bbox with z values lists all minimums before all maximums."""
+    g = {
+        "type": "LineString",
+        "bbox": [0, 1, 2, 10, 11, 12],
+        "coordinates": [[0, 1, 2], [10, 11, 12]],
+    }
+    assert bounds(g) == (0, 1, 10, 11)
+
+
+def test_geometry_window_bbox_z(basic_image_file, basic_geometry):
+    """geometry_window() accepts geometries with a z-valued bbox."""
+    xs, ys = zip(*basic_geometry["coordinates"][0])
+    geometry = dict(
+        basic_geometry,
+        bbox=[min(xs), min(ys), 0, max(xs), max(ys), 0],
+    )
+    with rasterio.open(basic_image_file) as src:
+        assert geometry_window(src, [geometry]) == geometry_window(
+            src, [basic_geometry]
+        )
+
+
 def test_bounds_with_transform(basic_featurecollection):
     """Test bounds with an existing bbox and a provided transform."""
     fc = basic_featurecollection
