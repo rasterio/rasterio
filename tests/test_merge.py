@@ -11,7 +11,8 @@ import rasterio
 from rasterio.merge import merge
 from rasterio.crs import CRS
 from rasterio.errors import MergeError, RasterioError
-from rasterio.transform import Affine
+from rasterio.io import MemoryFile
+from rasterio.transform import Affine, from_origin
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import aligned_target
 from rasterio import windows
@@ -132,6 +133,38 @@ def test_masked_output():
         assert numpy.allclose(data, result[:, : data.shape[1], : data.shape[2]])
         assert result.mask.any()
         assert result.fill_value == src.nodatavals[0]
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("write_to_disk", [False, True], ids=["memory", "geotiff"])
+def test_merge_extreme_float32_nodata(tmp_path, sign, write_to_disk):
+    """Float32 endpoints must preserve valid data and mask uncovered pixels."""
+    nodata = sign * float(numpy.finfo("float32").max)
+    bounds = (0, 0, 3, 2)
+    with MemoryFile() as mem:
+        with mem.open(
+            driver="GTiff",
+            width=2,
+            height=2,
+            count=1,
+            dtype="float32",
+            transform=from_origin(0, 2, 1, 1),
+            nodata=nodata,
+        ) as dst:
+            dst.write(numpy.full((1, 2, 2), 100, dtype="float32"))
+        with mem.open() as src:
+            if write_to_disk:
+                path = tmp_path / "merged.tif"
+                merge([src], bounds=bounds, dst_path=path)
+                with rasterio.open(path) as dst:
+                    assert dst.nodata == nodata
+                    result = dst.read(masked=True)
+            else:
+                result, _ = merge([src], bounds=bounds, masked=True)
+
+    numpy.testing.assert_array_equal(result.data[:, :, :2], 100)
+    numpy.testing.assert_array_equal(numpy.ma.getmaskarray(result)[:, :, :2], False)
+    numpy.testing.assert_array_equal(numpy.ma.getmaskarray(result)[:, :, 2], True)
 
 
 def test_unsafe_casting():

@@ -361,7 +361,14 @@ def merge(
                     info = np.finfo(dt)
                     inrange = info.min <= nodataval <= info.max
                     nodata_dt = np.min_scalar_type(nodataval)
-                    inrange = inrange & np.can_cast(nodata_dt, dt)
+                    if inrange and not np.can_cast(nodata_dt, dt):
+                        # A Python float can be exactly representable even if
+                        # NumPy's conservative scalar-type inference widens it.
+                        inrange = (
+                            np.issubdtype(dt, np.floating)
+                            and np.issubdtype(nodata_dt, np.floating)
+                            and np.dtype(dt).type(nodataval).item() == nodataval
+                        )
                 else:
                     inrange = True
 
