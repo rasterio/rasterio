@@ -45,6 +45,7 @@ from rasterio._path import _parse_path, _UnparsedPath
 from rasterio.vrt import _boundless_vrt_doc
 from rasterio.windows import Window, intersection
 
+from libc.math cimport ceil
 from libc.stdio cimport FILE
 
 from rasterio.enums import Resampling
@@ -64,6 +65,12 @@ def validate_resampling(resampling):
     """Validate that the resampling method is compatible of reads/writes."""
     if resampling != Resampling.rms and resampling > 7:
         raise ResamplingAlgorithmError("{!r} can be used for warp operations but not for reads and writes".format(Resampling(resampling)))
+
+
+cdef inline double _snap_window_value(double value) noexcept nogil:
+    """Avoid truncating a value just below a whole pixel to the previous pixel."""
+    cdef double upper = ceil(value)
+    return upper if upper - value <= 1e-8 else value
 
 
 cdef int io_band(GDALRasterBandH band, int mode, double x0, double y0,
@@ -870,10 +877,12 @@ cdef class DatasetReaderBase(DatasetBase):
             if not isinstance(window, Window):
                 raise WindowError("window must be an instance of Window")
 
-            yoff = window.row_off
-            xoff = window.col_off
-            width = window.width
-            height = window.height
+            # Some GDAL read paths use the integer window and others use
+            # the floating-point window. Remove roundoff before passing both.
+            yoff = _snap_window_value(window.row_off)
+            xoff = _snap_window_value(window.col_off)
+            width = _snap_window_value(window.width)
+            height = _snap_window_value(window.height)
         else:
             xoff = yoff = <int>0
             width = <int>self.width
