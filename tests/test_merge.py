@@ -124,6 +124,30 @@ def test_issue2163():
         assert numpy.allclose(data, result[:, : data.shape[1], : data.shape[2]])
 
 
+@pytest.mark.parametrize(
+    "nodata", [numpy.finfo("float32").min, numpy.finfo("float32").max]
+)
+def test_merge_float32_nodata_limits(tmp_path, nodata):
+    """Keep valid pixels when source nodata is a float32 limit (gh-3692)."""
+    path = tmp_path / "limits.tif"
+    data = numpy.array([[[100, nodata]]], dtype="float32")
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=2,
+        height=1,
+        count=1,
+        dtype="float32",
+        transform=Affine(1, 0, 0, 0, -1, 1),
+        nodata=float(nodata),
+    ) as dst:
+        dst.write(data)
+
+    result, _ = merge([path])
+    numpy.testing.assert_array_equal(result, data)
+
+
 def test_masked_output():
     """Get a masked array."""
     with rasterio.open("tests/data/float_raster_with_nodata.tif") as src:

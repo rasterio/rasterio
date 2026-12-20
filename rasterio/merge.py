@@ -359,9 +359,14 @@ def merge(
             else:
                 if cmath.isfinite(nodataval):
                     info = np.finfo(dt)
-                    inrange = info.min <= nodataval <= info.max
-                    nodata_dt = np.min_scalar_type(nodataval)
-                    inrange = inrange & np.can_cast(nodata_dt, dt)
+                    if isinstance(nodataval, (float, np.floating)):
+                        # min_scalar_type promotes the float32 limits to float64.
+                        # Compare in full precision before casting to the output dtype.
+                        inrange = info.min.item() <= nodataval <= info.max.item()
+                    else:
+                        inrange = info.min <= nodataval <= info.max
+                        nodata_dt = np.min_scalar_type(nodataval)
+                        inrange = inrange & np.can_cast(nodata_dt, dt)
                 else:
                     inrange = True
 
