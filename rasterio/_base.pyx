@@ -180,6 +180,38 @@ cdef _band_dtype(GDALRasterBandH band):
     return dtypes.dtype_fwd[gdal_dtype]
 
 
+cdef object get_band_nodata(GDALRasterBandH band, int *success):
+    """Get the nodata value of a band.
+
+    A double can't represent every 64-bit integer, so GDAL has separate
+    functions for bands of these types. For them, an int is returned.
+    """
+    cdef int gdal_dtype = GDALGetRasterDataType(band)
+
+    if gdal_dtype == GDT_Int64:
+        return GDALGetRasterNoDataValueAsInt64(band, success)
+    elif gdal_dtype == GDT_UInt64:
+        return GDALGetRasterNoDataValueAsUInt64(band, success)
+    else:
+        return GDALGetRasterNoDataValue(band, success)
+
+
+cdef int set_band_nodata(GDALRasterBandH band, object value) except? -1:
+    """Set the nodata value of a band.
+
+    A double can't represent every 64-bit integer, so GDAL has separate
+    functions for bands of these types.
+    """
+    cdef int gdal_dtype = GDALGetRasterDataType(band)
+
+    if gdal_dtype == GDT_Int64 and value == int(value):
+        return GDALSetRasterNoDataValueAsInt64(band, int(value))
+    elif gdal_dtype == GDT_UInt64 and value == int(value):
+        return GDALSetRasterNoDataValueAsUInt64(band, int(value))
+    else:
+        return GDALSetRasterNoDataValue(band, value)
+
+
 cdef GDALDatasetH open_dataset(
     object filename,
     unsigned int flags,
@@ -557,7 +589,6 @@ cdef class DatasetBase:
 
     def get_nodatavals(self):
         cdef GDALRasterBandH band = NULL
-        cdef double nodataval
         cdef int success = 0
 
         if not self._nodatavals:
@@ -574,7 +605,7 @@ cdef class DatasetBase:
                 elif dtype == complex_int16:
                     dtype = int16
 
-                nodataval = GDALGetRasterNoDataValue(band, &success)
+                nodataval = get_band_nodata(band, &success)
                 val = nodataval
 
                 # GDALGetRasterNoDataValue() has two ways of telling you that
@@ -588,7 +619,7 @@ cdef class DatasetBase:
                 elif (success == 0 or not dtypes.in_dtype_range(val, dtype)):
                     val = None
                 log.debug(
-                    "Nodata success: %d, Nodata value: %f", success, nodataval)
+                    "Nodata success: %d, Nodata value: %r", success, nodataval)
                 self._nodatavals.append(val)
 
         return tuple(self._nodatavals)
@@ -603,7 +634,7 @@ cdef class DatasetBase:
 
         Returns
         -------
-        list of float
+        list of float, or list of int for int64 and uint64 bands
         """
         return self.get_nodatavals()
 
@@ -620,7 +651,7 @@ cdef class DatasetBase:
 
         Returns
         -------
-        float
+        float, or int if the first band is int64 or uint64
         """
         if self.count == 0:
             return None

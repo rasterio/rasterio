@@ -177,10 +177,14 @@ def like_handler(ctx, param, value):
 
 
 def nodata_handler(ctx, param, value):
-    """Return a float or None"""
+    """Return an int, a float, or None"""
     if value is None or value.lower() in ["null", "nil", "none", "nada"]:
         return None
     else:
+        try:
+            return int(value)
+        except ValueError:
+            pass
         try:
             return float(value)
         except (TypeError, ValueError):

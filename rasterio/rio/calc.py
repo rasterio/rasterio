@@ -192,7 +192,10 @@ def calc(
                 results = res.astype(dtype)
 
             if isinstance(results, numpy.ma.core.MaskedArray):
-                results = results.filled(float(kwargs["nodata"]))
+                nodata = kwargs["nodata"]
+                results = results.filled(
+                    nodata if isinstance(nodata, int) else float(nodata)
+                )
                 if len(results.shape) == 2:
                     results = numpy.ma.asanyarray([results])
             elif len(results.shape) == 2:

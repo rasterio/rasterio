@@ -1,5 +1,6 @@
 # GDAL API definitions.
 
+from libc.stdint cimport int64_t, uint64_t
 from libc.stdio cimport FILE
 
 
@@ -386,6 +387,10 @@ cdef extern from "gdal.h" nogil:
     int GDALGetRasterDataType(GDALRasterBandH band)
     double GDALGetRasterNoDataValue(GDALRasterBandH band, int *success)
     int GDALSetRasterNoDataValue(GDALRasterBandH band, double value)
+    int64_t GDALGetRasterNoDataValueAsInt64(GDALRasterBandH band, int *success)
+    CPLErr GDALSetRasterNoDataValueAsInt64(GDALRasterBandH band, int64_t value)
+    uint64_t GDALGetRasterNoDataValueAsUInt64(GDALRasterBandH band, int *success)
+    CPLErr GDALSetRasterNoDataValueAsUInt64(GDALRasterBandH band, uint64_t value)
     int GDALDeleteRasterNoDataValue(GDALRasterBandH hBand)
     int GDALDatasetRasterIO(GDALRasterBandH band, int, int xoff, int yoff,
                             int xsize, int ysize, void *buffer, int width,

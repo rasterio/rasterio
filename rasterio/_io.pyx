@@ -50,7 +50,7 @@ from libc.stdio cimport FILE
 from rasterio.enums import Resampling
 from rasterio.env import Env, GDALVersion
 from rasterio.errors import ResamplingAlgorithmError, DatasetIOShapeError
-from rasterio._base cimport get_driver_name, DatasetBase
+from rasterio._base cimport get_driver_name, set_band_nodata, DatasetBase
 from rasterio._err cimport exc_wrap_int, exc_wrap_pointer, exc_wrap_vsilfile, StackChecker
 
 cimport numpy as np
@@ -1485,8 +1485,7 @@ cdef class DatasetWriterBase(DatasetReaderBase):
                 for i in range(count):
                     band = self.band(i + 1)
                     try:
-                        exc_wrap_int(
-                            GDALSetRasterNoDataValue(band, nodata))
+                        exc_wrap_int(set_band_nodata(band, nodata))
                     except Exception as err:
                         raise RasterioIOError(str(err))
 
@@ -1636,7 +1635,6 @@ cdef class DatasetWriterBase(DatasetReaderBase):
 
     def _set_nodatavals(self, vals):
         cdef GDALRasterBandH band = NULL
-        cdef double nodataval
         cdef int success = -1
 
         for i, val in zip(self.indexes, vals):
@@ -1644,8 +1642,7 @@ cdef class DatasetWriterBase(DatasetReaderBase):
             if val is None:
                 success = GDALDeleteRasterNoDataValue(band)
             else:
-                nodataval = val
-                success = GDALSetRasterNoDataValue(band, nodataval)
+                success = set_band_nodata(band, val)
             if success:
                 raise ValueError("Invalid nodata value: %r", val)
         self._nodatavals = vals
@@ -2342,8 +2339,7 @@ cdef class BufferedDatasetWriterBase(DatasetWriterBase):
             if self._init_nodata is not None:
                 for i in range(self._count):
                     band = self.band(i+1)
-                    GDALSetRasterNoDataValue(
-                        band, self._init_nodata)
+                    set_band_nodata(band, self._init_nodata)
             if self._transform:
                 self.write_transform(self._transform)
             if self._crs:
