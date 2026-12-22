@@ -36,7 +36,7 @@ cimport cython
 cimport numpy as np
 from libc.math cimport HUGE_VAL
 
-from rasterio._base cimport get_driver_name
+from rasterio._base cimport get_driver_name, set_band_nodata
 from rasterio._err cimport exc_wrap, exc_wrap_pointer, exc_wrap_int, StackChecker
 from rasterio._io cimport (
     DatasetReaderBase, MemoryDataset, in_dtype_range, io_auto, io_band, io_multi_band)
@@ -1260,7 +1260,7 @@ cdef class WarpedVRTReaderBase(DatasetReaderBase):
 
         else:
             for i in self.indexes:
-                GDALSetRasterNoDataValue(self.band(i), self.dst_nodata)
+                set_band_nodata(self.band(i), self.dst_nodata)
 
         if dst_alpha:
             GDALSetRasterColorInterpretation(self.band(dst_alpha), <GDALColorInterp>6)

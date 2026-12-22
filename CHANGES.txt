@@ -15,7 +15,9 @@ Enhancements:
 
 Bug fixes:
 
--
+- Nodata values of int64 and uint64 datasets are read and written exactly, as
+  Python ints. Previously the nodata value was lost when a COG was written, and
+  a value like -2**63 was read back as -9.
 
 Removal:
 

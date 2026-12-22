@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import glob
 import logging
 from logging import NullHandler
+import numbers
 import os
 import platform
 
@@ -272,7 +273,8 @@ def open(
         raise TypeError(f"invalid driver: {driver!r}")
     if dtype and not check_dtype(dtype):
         raise TypeError(f"invalid dtype: {dtype!r}")
-    if nodata is not None:
+    # Integers are kept as is: a float can't represent every int64 or uint64.
+    if nodata is not None and not isinstance(nodata, numbers.Integral):
         nodata = float(nodata)
     if transform:
         transform = guard_transform(transform)

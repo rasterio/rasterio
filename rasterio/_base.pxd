@@ -32,5 +32,8 @@ cdef class DatasetBase:
 
 cdef const char *get_driver_name(GDALDriverH driver)
 
+cdef object get_band_nodata(GDALRasterBandH band, int *success)
+cdef int set_band_nodata(GDALRasterBandH band, object value) except? -1
+
 cdef void osr_set_traditional_axis_mapping_strategy(OGRSpatialReferenceH hSrs)
 cdef GDALDatasetH open_dataset(object filename, unsigned int flags, object allowed_drivers, object open_options, bint sharing, object siblings) except NULL
