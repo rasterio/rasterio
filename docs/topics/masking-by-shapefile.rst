@@ -17,7 +17,7 @@ This shapefile contains a single polygon, a box near the center of the raster, s
 
         with rasterio.open("tests/data/RGB.byte.tif") as src:
             out_image, out_transform = rasterio.mask.mask(src, shapes, crop=True)
-            out_meta = src.meta
+            out_meta = src.meta  # Warning: transform, height, and width still match src; see updates below
 
 Using  :func:`matplotlib.pyplot.plot` and :func:`matplotlib.pyplot.imshow`, we can see the region defined by the shapefile in red overlaid on the original raster.
 
