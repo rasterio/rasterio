@@ -332,7 +332,7 @@ def show_hist(
         if isinstance(source, (tuple, rasterio.Band)):
             labels = [str(source[1])]
         else:
-            labels = [str(i + 1) for i in builtins.range(len(arr))]
+            labels = [str(i + 1) for i in builtins.range(arr.shape[-1])]
 
     if ax:
         show = False
