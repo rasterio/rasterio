@@ -220,6 +220,16 @@ def test_show_hist():
             pass
 
 
+def test_show_hist_labels_each_band():
+    # A one-pixel, three-band window still has three histogram datasets.
+    raster = np.arange(3).reshape(3, 1, 1)
+    fig, ax = plt.subplots()
+    show_hist(raster, ax=ax)
+    labels = [text.get_text() for text in ax.get_legend().get_texts()]
+    plt.close(fig)
+    assert labels == ["1", "2", "3"]
+
+
 def test_show_hist_mplargs():
     """
     This test only verifies that code up to the point of plotting with
