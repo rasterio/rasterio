@@ -483,6 +483,37 @@ def test_window_from_slices():
     assert Window.from_slices((0, 1), (2, 3)) == Window.from_slices((0, 1), (2, 3))
 
 
+@pytest.mark.parametrize("threads", ["1", "2"])
+def test_read_near_integer_window(tmp_path, threads):
+    """Roundoff in a pixel-aligned window must not shift data or masks (gh-3678)."""
+    path = tmp_path / "tiled.tif"
+    data = np.arange(64 * 64, dtype="uint16").reshape(64, 64)
+    data[8, 8] = 0
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=64,
+        height=64,
+        count=1,
+        dtype=data.dtype,
+        nodata=0,
+        transform=from_origin(8, 47, 1 / 3600, 1 / 3600),
+        tiled=True,
+        blockxsize=16,
+        blockysize=16,
+    ) as dst:
+        dst.write(data, 1)
+
+    window = Window(8 - 1e-10, 8 - 1e-10, 32, 32)
+    expected = data[8:40, 8:40]
+    with rasterio.Env(GDAL_NUM_THREADS=threads), rasterio.open(path) as src:
+        np.testing.assert_array_equal(src.read(1, window=window), expected)
+        np.testing.assert_array_equal(
+            src.read_masks(1, window=window), (expected != 0) * 255
+        )
+
+
 def test_read_with_window_class(path_rgb_byte_tif):
     """Reading subset with Window class works"""
     with rasterio.open(path_rgb_byte_tif) as src:
