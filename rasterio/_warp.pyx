@@ -598,7 +598,7 @@ def _reproject(
                 GDALDestroyApproxTransformer(hTransformArg)
             else:
                 GDALDestroyGenImgProjTransformer(hTransformArg)
-            CPLFree(imgProjOptions)
+            CSLDestroy(imgProjOptions)
             raise
 
         valb = str(num_threads).encode('utf-8')
@@ -703,7 +703,7 @@ def _reproject(
                 GDALDestroyGenImgProjTransformer(hTransformArg)
 
             GDALDestroyWarpOptions(psWOptions)
-            CPLFree(imgProjOptions)
+            CSLDestroy(imgProjOptions)
             CSLDestroy(warp_extras)
 
 
@@ -851,7 +851,7 @@ def _calculate_default_transform(
             if hds != NULL:
                 GDALClose(hds)
             if imgProjOptions != NULL:
-                CPLFree(imgProjOptions)
+                CSLDestroy(imgProjOptions)
             if papszMD != NULL:
                 CSLDestroy(papszMD)
 

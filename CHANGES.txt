@@ -15,7 +15,8 @@ Enhancements:
 
 Bug fixes:
 
--
+- A memory leak in reproject() and calculate_default_transform() has been
+  fixed: the strings of their transformer option lists were not freed.
 
 Removal:
 
