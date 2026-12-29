@@ -15,7 +15,8 @@ Enhancements:
 
 Bug fixes:
 
--
+- Preserve valid pixels when merging rasters with a float32 minimum or maximum
+  nodata value (gh-3692).
 
 Removal:
 
