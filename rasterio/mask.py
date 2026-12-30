@@ -83,6 +83,9 @@ def raster_geometry_mask(
         pad_x = 0
         pad_y = 0
 
+    # The shapes are used twice below, but may come from a single-pass iterable.
+    shapes = list(shapes)
+
     try:
         window = geometry_window(dataset, shapes, pad_x=pad_x, pad_y=pad_y)
 

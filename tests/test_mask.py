@@ -21,6 +21,19 @@ def test_raster_geometrymask(basic_image_2x2, basic_image_file, basic_geometry):
     assert window is None
 
 
+@pytest.mark.parametrize("crop", [False, True])
+def test_raster_geometrymask_generator(basic_image_file, basic_geometry, crop):
+    """Shapes may be given by a single-pass iterable"""
+    with rasterio.open(basic_image_file) as src:
+        expected, _, _ = raster_geometry_mask(src, [basic_geometry], crop=crop)
+        geometrymask, _, _ = raster_geometry_mask(
+            src, (g for g in [basic_geometry]), crop=crop
+        )
+
+    assert not expected.all()
+    assert np.array_equal(geometrymask, expected)
+
+
 def test_raster_geometrymask_geo_interface(
     basic_image_2x2, basic_image_file, basic_geometry
 ):

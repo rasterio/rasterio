@@ -15,7 +15,8 @@ Enhancements:
 
 Bug fixes:
 
--
+- mask() and raster_geometry_mask() no longer mask the whole raster when the
+  shapes are given by a generator or another single-pass iterable.
 
 Removal:
 
