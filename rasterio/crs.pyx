@@ -168,6 +168,21 @@ cdef class CRS:
         return self._wkt
 
     @property
+    def coord_epoch(self):
+        """The coordinate epoch of a dynamic CRS, as a decimal year.
+
+        .. versionadded:: 1.6.0
+
+        Returns
+        -------
+        str or None
+            None if the CRS has no coordinate epoch.
+
+        """
+        epoch = OSRGetCoordinateEpoch(self._osr)
+        return str(epoch) if epoch else None
+
+    @property
     def is_geographic(self):
         """Test if the CRS is a geographic coordinate reference system.
 
@@ -870,7 +885,8 @@ cdef class CRS:
         Parameters
         ----------
         value : str
-            An EPSG, PROJ, or WKT string.
+            An EPSG, PROJ, or WKT string. An EPSG code may carry a
+            coordinate epoch, as in "EPSG:9989@2021.3".
         morph_from_esri_dialect : bool, optional
             If True, items in the input using Esri's dialect of WKT
             will be replaced by OGC standard equivalents.
@@ -894,7 +910,7 @@ cdef class CRS:
         if not value:
             raise CRSError("CRS is empty or invalid: {!r}".format(value))
 
-        elif value.upper().startswith('EPSG:') and "+" not in value:
+        elif value.upper().startswith('EPSG:') and "+" not in value and "@" not in value:
             auth, val = value.split(':')
             if not val:
                 raise CRSError("Invalid CRS: {!r}".format(value))
@@ -958,12 +974,18 @@ cdef class CRS:
     __nonzero__ = __bool__
 
     def __getstate__(self):
-        return self.to_wkt()
+        return self.to_wkt(), self.coord_epoch
 
     def __setstate__(self, state):
         cdef CRS tmp
-        tmp = CRS.from_wkt(state)
+        if isinstance(state, str):
+            # Pickled by rasterio < 1.6.0, without a coordinate epoch.
+            state = (state, None)
+        wkt, epoch = state
+        tmp = CRS.from_wkt(wkt)
         self._osr = OSRClone(tmp._osr)
+        if epoch:
+            OSRSetCoordinateEpoch(self._osr, float(epoch))
         self._wkt = tmp._wkt
         self._data = tmp.data
         self._epsg = tmp._epsg

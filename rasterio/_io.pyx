@@ -20,6 +20,7 @@ from rasterio._env import catch_errors
 from rasterio._err import (
     GDALError, CPLE_AppDefinedError, CPLE_OpenFailedError, CPLE_IllegalArgError, CPLE_BaseError,
     CPLE_AWSObjectNotFoundError, CPLE_HttpResponseError, stack_errors)
+from rasterio.crs cimport CRS
 from rasterio.crs import CRS
 from rasterio import dtypes
 from rasterio.enums import ColorInterp, MaskFlags, Resampling
@@ -1566,11 +1567,11 @@ cdef class DatasetWriterBase(DatasetReaderBase):
 
     def _set_crs(self, crs):
         """Writes a coordinate reference system to the dataset."""
-        crs = CRS.from_user_input(crs)
-        wkt_b = crs.to_wkt().encode('utf-8')
-        cdef const char *wkt_c = wkt_b
-        exc_wrap_int(GDALSetProjection(self.handle(), wkt_c))
-        self._crs = crs
+        cdef CRS crs_obj = CRS.from_user_input(crs)
+        # Unlike GDALSetProjection(), which takes WKT, this keeps the
+        # coordinate epoch.
+        exc_wrap_int(GDALSetSpatialRef(self.handle(), crs_obj._osr))
+        self._crs = crs_obj
 
     def _set_all_descriptions(self, value):
         """Supports the descriptions property setter"""

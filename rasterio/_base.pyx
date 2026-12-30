@@ -420,9 +420,17 @@ cdef class DatasetBase:
     def read_crs(self):
         """Return the GDAL dataset's stored CRS"""
         cdef const char *wkt = GDALGetProjectionRef(self.handle())
+        cdef CRS crs
         if wkt == NULL:
             raise ValueError("Unexpected NULL spatial reference")
-        return self._handle_crswkt(wkt)
+        crs = self._handle_crswkt(wkt)
+        # WKT does not carry the coordinate epoch, so copy it from the
+        # dataset's spatial reference.
+        if crs is not None:
+            epoch = OSRGetCoordinateEpoch(GDALGetSpatialRef(self.handle()))
+            if epoch:
+                OSRSetCoordinateEpoch(crs._osr, epoch)
+        return crs
 
     def read_transform(self):
         """Return the stored GDAL GeoTransform"""

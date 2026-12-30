@@ -515,6 +515,44 @@ def test_crs_copy():
     )
 
 
+def test_coord_epoch():
+    """A CRS has a coordinate epoch only when one is given"""
+    assert CRS.from_epsg(9989).coord_epoch is None
+    assert CRS.from_string("EPSG:9989@2021.3").coord_epoch == "2021.3"
+
+
+def test_coord_epoch_pickle_copy():
+    """A CRS keeps its coordinate epoch when pickled or copied"""
+    crs = CRS.from_string("EPSG:9989@2021.3")
+    assert pickle.loads(pickle.dumps(crs)).coord_epoch == "2021.3"
+    assert copy.copy(crs).coord_epoch == "2021.3"
+
+
+def test_setstate_wkt_only():
+    """A CRS pickled without a coordinate epoch can be unpickled"""
+    crs = CRS.__new__(CRS)
+    crs.__setstate__(CRS.from_epsg(9989).to_wkt())
+    assert crs == CRS.from_epsg(9989)
+    assert crs.coord_epoch is None
+
+
+def test_write_coord_epoch(tmpdir, profile_rgb_byte_tif):
+    """A dataset's coordinate epoch is written, read, and copied with its profile"""
+    profile = profile_rgb_byte_tif.copy()
+    profile["crs"] = "EPSG:32618@2023.5"
+    path = str(tmpdir.join("epoch.tif"))
+    with rasterio.open(path, "w", **profile):
+        pass
+    with rasterio.open(path) as src:
+        assert src.crs.coord_epoch == "2023.5"
+        profile = src.profile
+    copy_path = str(tmpdir.join("copy.tif"))
+    with rasterio.open(copy_path, "w", **profile):
+        pass
+    with rasterio.open(copy_path) as src:
+        assert src.crs.coord_epoch == "2023.5"
+
+
 def test_crs_hash():
     """hashes of equivalent CRS are equal"""
     assert hash(CRS.from_epsg(3857)) == hash(CRS.from_epsg(3857))
