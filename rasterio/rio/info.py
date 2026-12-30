@@ -158,7 +158,7 @@ def info(ctx, input, aspect, indent, namespace, meta_member, verbose, bidx, mask
                 if epsg:
                     info["gcps"]["crs"] = f"EPSG:{epsg}"
                 else:
-                    info["gcps"]["crs"] = src.crs.to_string()
+                    info["gcps"]["crs"] = gcps_crs.to_string()
             else:
                 info["gcps"]["crs"] = None
 

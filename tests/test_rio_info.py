@@ -3,6 +3,8 @@ import json
 import pytest
 
 import rasterio
+from rasterio.control import GroundControlPoint
+from rasterio.crs import CRS
 from rasterio.rio.main import main_group
 
 from .marks import credentials
@@ -82,6 +84,35 @@ def test_info_quiet(runner):
 def test_info_gcps(runner):
     result = runner.invoke(main_group, ["info", "tests/data/white-gemini-iv.vrt"])
     assert result.exit_code == 0
+
+
+def test_info_gcps_crs_without_epsg(tmp_path, runner):
+    """GCPs with a CRS that has no EPSG code are reported"""
+    path = tmp_path / "gcps.tif"
+    gcps = [
+        GroundControlPoint(0, 0, 500000, 4000000),
+        GroundControlPoint(0, 10, 500300, 4000000),
+        GroundControlPoint(10, 0, 500000, 3999700),
+    ]
+    crs = "+proj=tmerc +lat_0=1 +lon_0=13.37 +ellps=WGS84"
+
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=10,
+        height=10,
+        count=1,
+        dtype="uint8",
+        gcps=gcps,
+        crs=crs,
+    ):
+        pass
+
+    result = runner.invoke(main_group, ["info", str(path)])
+    assert result.exit_code == 0
+    info = json.loads(result.output)
+    assert CRS.from_string(info["gcps"]["crs"]) == CRS.from_string(crs)
 
 
 def test_info_count(runner):

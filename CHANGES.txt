@@ -15,7 +15,8 @@ Enhancements:
 
 Bug fixes:
 
--
+- rio info no longer fails with AttributeError on a dataset whose ground control
+  points use a CRS without an EPSG code.
 
 Removal:
 
