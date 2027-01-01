@@ -15,7 +15,8 @@ Enhancements:
 
 Bug fixes:
 
--
+- Prevent pixel shifts in windowed reads of data and masks when floating-point
+  roundoff puts a window offset just below a whole pixel (gh-3678).
 
 Removal:
 
