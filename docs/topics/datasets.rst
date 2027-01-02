@@ -47,3 +47,47 @@ Datasets on AWS S3 may be identified using "s3" scheme identifiers.
 ``'s3://landsat-pds/L8/139/045/LC81390452014295LGN00/LC81390452014295LGN00_B1.TIF'``
 
 Resources in other cloud storage systems will be similarly supported.
+
+Modifying dataset attributes
+----------------------------
+
+Some dataset attributes can be modified after a dataset has been created.
+This requires opening the dataset in a mode that allows writing, such as
+``"r+"`` for an existing dataset or ``"w"`` for a new one; assigning to
+these attributes of a dataset opened read-only (mode ``"r"``) raises
+``rasterio.errors.DatasetAttributeError``. The modifiable attributes are:
+
+``transform``
+    The dataset's georeferencing transformation matrix, an
+    :class:`affine.Affine` instance. Assign a new matrix to change it, as
+    in ``dataset.transform = Affine(30.0, 0.0, 500000.0, 0.0, -30.0,
+    4000000.0)``.
+
+``crs``
+    The dataset's coordinate reference system. Assign a
+    :class:`rasterio.crs.CRS` instance, an EPSG code string such as
+    ``"EPSG:32633"``, or a WKT string.
+
+``descriptions``
+    A description for each band. Assign a sequence with one description
+    (or ``None``) for every band, as in
+    ``dataset.descriptions = ("red", "green", "blue")``, or set a single
+    band's description with :meth:`~.DatasetWriter.set_band_description`.
+
+``units``
+    A units string for each band. Assign a sequence with one units string
+    (or ``None``) for every band, as in ``dataset.units = ("meters",)``, or
+    set a single band's units with :meth:`~.DatasetWriter.set_band_unit`.
+
+``scales`` and ``offsets``
+    The scale and offset for each band, used to convert stored values to
+    real-world values. Assign a sequence with one value for every band.
+
+Tags are not attributes, but the tags of a dataset or of one of its bands
+can likewise be modified after creation with
+:meth:`~.DatasetWriter.update_tags`; see :doc:`tags`.
+
+Other attributes, such as ``width``, ``height``, ``count``, ``dtypes``,
+and ``driver``, are fixed when the dataset is created and cannot be
+changed afterwards. To change them, create a new dataset with the desired
+profile and copy the data into it.
